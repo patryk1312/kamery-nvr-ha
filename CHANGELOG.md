@@ -1,5 +1,8 @@
 # Historia zmian / Changelog
 
+## 1.10.1
+- Duży podgląd mniej obciąża telefon i tablet: mały obraz pod spodem odpoczywa, gdy pełny już działa. / The large view is lighter on phones and tablets: the small stream rests while the full one plays.
+
 ## 1.10.0
 - Integrację może wgrać aplikacja z paska bocznego, bez HACS. Home Assistant sam ją wtedy wykrywa. / The sidebar app can install the integration without HACS, and Home Assistant discovers it.
 - Wiersz z przyciskami ma więcej miejsca na nazwę. / More room for the name in rows with buttons.

@@ -192,7 +192,7 @@ class LiveView extends HTMLElement {
     const leave = this.leave;
     this.leave = this.poll = this.sb = this.ms = null; this.queue = []; this.behind = false;
     leave?.();
-    this.classList.remove('playing');
+    if (this.classList.contains('playing')) { this.classList.remove('playing'); this.dispatchEvent(new Event('lost')); }
     if (this.url) { this.video.removeAttribute('src'); this.video.load(); URL.revokeObjectURL(this.url); this.url = null; }
   }
 }

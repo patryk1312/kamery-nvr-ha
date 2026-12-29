@@ -69,7 +69,10 @@ export class Screen {
     this.main = o.full ? liveView(o.cam, 'main') : null;
     if (this.main) {
       this.main.keep = 60;
-      this.main.addEventListener('live', () => o.quality?.(true));
+      // Gdy pełny obraz już idzie, mały pod spodem odpoczywa: dwa naraz przycinają słabsze tablety. Wraca, gdy pełny się urwie.
+      const {sub, main} = this;
+      main.addEventListener('live', () => { o.quality?.(true); clearTimeout(this.rest); this.rest = setTimeout(() => { if (main.classList.contains('playing') && this.main === main) { sub.inView = false; sub.stop(); } }, 3000); });
+      main.addEventListener('lost', () => { clearTimeout(this.rest); if (this.main === main) { sub.inView = true; sub.start(); } });
       this.main.addEventListener('pictures', () => this.fallback());  // przeglądarka nie zna kodeka
     }
     this.pan.replaceChildren(...[first, this.sub, this.main].filter(Boolean));
