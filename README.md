@@ -40,8 +40,9 @@ Wymaga Home Assistant OS, bo tylko tam są aplikacje.
 2. Otwórz „Kamery NVR” i kliknij „Zainstaluj”.
 3. W „Konfiguracji” wpisz adres rejestratora i, żeby wchodzić bez hasła, klucz z pełnym dostępem.
 4. Uruchom aplikację i włącz „Pokaż na pasku bocznym”.
+5. Aplikacja wgra też integrację z kartami i czujnikami. Uruchom Home Assistant ponownie, a potem w Ustawienia, Urządzenia i usługi, „Wykryte” przy „Kamery NVR” kliknij „Utwórz”.
 
-### Integracja z kartami i czujnikami przez HACS (dla osób z licencją)
+### Integracja z kartami i czujnikami przez HACS, bez aplikacji (dla osób z licencją)
 
 1. HACS, menu z trzema kropkami, „Niestandardowe repozytoria”.
 2. Dodaj `https://github.com/patryk1312/kamery-nvr-ha`, typ „Integracja”.
@@ -95,8 +96,9 @@ Requires Home Assistant OS, as apps are only available there.
 2. Open "Kamery NVR" and select "Install".
 3. In "Configuration" enter the recorder address and, to skip the password, a full access key.
 4. Start the app and turn on "Show in sidebar".
+5. The app also installs the integration with cards and sensors. Restart Home Assistant, then add the discovered "Kamery NVR" in Settings, Devices & services.
 
-### Integration with cards and sensors through HACS (for licence holders)
+### Integration with cards and sensors through HACS, without the app (for licence holders)
 
 1. HACS, three-dot menu, "Custom repositories".
 2. Add `https://github.com/patryk1312/kamery-nvr-ha`, type "Integration".

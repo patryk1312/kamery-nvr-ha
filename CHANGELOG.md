@@ -1,5 +1,9 @@
 # Historia zmian / Changelog
 
+## 1.10.0
+- Integrację może wgrać aplikacja z paska bocznego, bez HACS. Home Assistant sam ją wtedy wykrywa. / The sidebar app can install the integration without HACS, and Home Assistant discovers it.
+- Wiersz z przyciskami ma więcej miejsca na nazwę. / More room for the name in rows with buttons.
+
 ## 1.9.0
 - Wiersz `custom:kamery-nvr-wiersz` do zwykłej karty „encje”: obok stanu bramy ikonka z tym, co widzi kamera, a przy garażu także auto albo przekreślone auto. / A row for the standard entities card: a camera icon beside the gate state, and a car or crossed-out car for the parking place.
 - Czujniki miejsc zmieniają ikonę razem ze stanem. / Place sensors change their icon with the state.

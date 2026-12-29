@@ -8,6 +8,10 @@
           "url": "Adres panelu kamer",
           "token": "Klucz dostępu"
         }
+      },
+      "found": {
+        "title": "Kamery NVR",
+        "description": "Znaleziono rejestrator {url}. Dodać kamery, czujniki i karty?"
       }
     },
     "error": {

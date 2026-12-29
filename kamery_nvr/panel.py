@@ -9,8 +9,10 @@ import json
 import logging
 import os
 import re
+import shutil
 import time
 from http.cookies import CookieError, SimpleCookie
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import aiohttp
@@ -194,9 +196,62 @@ def keep(out, line, path, secure):
             out.set_cookie(name, m.value, path=path, max_age=age, httponly=True, samesite="Strict", secure=secure)
 
 
+def number(folder):
+    """Wersja integracji w katalogu, np. (1, 10, 0). Brak albo uszkodzona: ()."""
+    try:
+        return tuple(int(x) for x in json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["version"].split("."))
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return ()
+
+
+def install(source=Path("/integracja"), home=Path("/homeassistant")):
+    """Wgrywa integrację (czujniki i karty) do Home Assistant, gdy jej brakuje albo jest starsza. True: potrzebny restart."""
+    target = home / "custom_components" / "kamery_nvr"
+    if not (home / "configuration.yaml").is_file() or target.is_symlink() or number(target) >= number(source):
+        return False
+    new, old = target.with_name(".kamery_nvr.nowa"), target.with_name(".kamery_nvr.stara")
+    try:
+        for x in (new, old):
+            shutil.rmtree(x, ignore_errors=True)
+        target.parent.mkdir(exist_ok=True)
+        shutil.copytree(source, new)
+        if target.exists():
+            target.rename(old)
+        new.rename(target)
+        shutil.rmtree(old, ignore_errors=True)
+    except OSError as e:
+        log.warning("Nie udało się wgrać integracji: %s", e)
+        if old.exists() and not target.exists():
+            old.rename(target)
+        return False
+    log.info("Wgrano integrację %s. Uruchom Home Assistant ponownie.", ".".join(map(str, number(target))))
+    return True
+
+
+async def announce(url, key, restart):
+    """Podaje Home Assistant adres rejestratora, a po wgraniu integracji prosi o ponowne uruchomienie."""
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    if not token:
+        return
+    async with aiohttp.ClientSession(headers={"Authorization": f"Bearer {token}"}, timeout=aiohttp.ClientTimeout(total=15)) as s:
+        jobs = [("discovery", {"service": "kamery_nvr", "config": {"url": url, **({"token": key} if key else {})}})] if url else []
+        if restart:
+            jobs.append(("core/api/services/persistent_notification/create", {"notification_id": "kamery_nvr", "title": "Kamery NVR", "message":
+                         "Integracja z czujnikami i kartami jest wgrana. Uruchom Home Assistant ponownie, potem otwórz Ustawienia → Urządzenia i usługi i w „Wykryte” przy „Kamery NVR” naciśnij Utwórz."}))
+        for path, body in jobs:
+            try:
+                async with s.post(f"{os.environ.get('SUPERVISOR_URL', 'http://supervisor')}/{path}", json=body) as r:
+                    if r.status >= 400:
+                        log.warning("Home Assistant nie przyjął zgłoszenia (%s): %s", path.split("/")[0], r.status)
+            except OFFLINE:
+                log.warning("Home Assistant jeszcze nie odpowiada (%s)", path.split("/")[0])
+
+
 def main():
     with open("/data/options.json", encoding="utf-8") as f:
         options = json.load(f)
+    wanted = options.get("integracja", True)
+    restart = wanted and install()
     if os.getuid() == 0:  # ustawienia czyta administrator, dalej wystarczy zwykły użytkownik
         os.setgroups([])
         os.setgid(65534)
@@ -206,6 +261,10 @@ def main():
         panel = Panel(address(options.get("adres")), (options.get("klucz") or "").strip())
         app = web.Application(client_max_size=2 ** 26)
         app.on_startup.append(panel.start)
+        if wanted:
+            async def tell(app):
+                app["tell"] = asyncio.create_task(announce(panel.url, panel.key, restart))
+            app.on_startup.append(tell)
         app.on_cleanup.append(panel.stop)
         app.router.add_route("*", "/{path:.*}", panel.handle)
         return app

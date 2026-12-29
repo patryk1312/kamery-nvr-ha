@@ -5,3 +5,6 @@ configuration:
   klucz:
     name: Klucz dostępu
     description: Z panelu rejestratora (Ustawienia, Home Assistant, „Pełny dostęp”). Bez klucza zalogujesz się hasłem.
+  integracja:
+    name: Integracja z czujnikami i kartami
+    description: Wgrywa do Home Assistant czujniki, kamery i karty na pulpit i aktualizuje je razem z aplikacją. Po wgraniu uruchom Home Assistant ponownie.

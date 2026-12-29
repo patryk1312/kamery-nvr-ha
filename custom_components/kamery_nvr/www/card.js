@@ -433,7 +433,7 @@ class GateRow extends HTMLElement {
     if (c.entity) {
       const row = (await window.loadCardHelpers()).createRowElement(controls ? rest : {...rest, type: 'simple-entity'});
       if (this.config !== c) return;
-      this.row = row; if (hass) row.hass = hass; this.replaceChildren(row); await row.updateComplete;
+      this.row = row; if (hass) row.hass = hass; this.replaceChildren(row); await row.updateComplete; setTimeout(() => this.paint(), 400);
     } else {
       const line = el('button', {type: 'button', onclick: () => { const s = spotsNow().find(x => x.id === spot); if (s?.online) viewer.open(s.camera, {}); }}), icon = ic('car'), name = el('span'), text = el('span');
       line.style.cssText = 'all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:40px;cursor:pointer'; icon.style.cssText = 'flex:none;width:40px;text-align:center;line-height:0'; name.style.cssText = 'flex:1;min-width:0;margin-inline:16px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
@@ -455,7 +455,9 @@ class GateRow extends HTMLElement {
     // Ikonki stoją wewnątrz wiersza Home Assistant, tuż przed stanem albo przyciskami. Gdyby jego budowa się zmieniła, trafią na koniec wiersza.
     const inside = this.row.shadowRoot?.querySelector('hui-generic-entity-row');
     if (!inside && this.style.display !== 'flex') { this.style.cssText = 'display:flex;align-items:center'; this.row.style.flex = '1'; } else if (inside && this.style.display) { this.style.cssText = ''; this.row.style.flex = ''; }
-    const home = inside ?? this;
+    const home = inside ?? this, arrows = this.row.shadowRoot?.querySelector('ha-cover-controls')?.shadowRoot;
+    // Brama bez zatrzymywania ma w tym miejscu pustą dziurę po przycisku. Bez niej zostaje miejsce na nazwę.
+    if (arrows && !arrows.querySelector('style[data-nvr]')) { const s = el('style', {textContent: '.hidden,.invisible{display:none!important}'}); s.dataset.nvr = ''; arrows.append(s); }
     if (this.marks.some(m => m.el.parentNode !== home)) inside ? inside.prepend(...this.marks.map(m => m.el)) : this.append(...this.marks.map(m => m.el));
     for (const m of this.marks) {
       const s = spots.find(x => x.id === m.id), park = m.id === c.car, {sees, apart, settled} = judge(park ? null : hass.states[c.entity], s), tone = sees === null ? '#7b838b' : settled ? '#e5484d' : park ? sees ? '#3b8fe0' : '#7b838b' : sees ? '#e8912d' : '#3fa66b';

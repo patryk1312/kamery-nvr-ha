@@ -5,3 +5,6 @@ configuration:
   klucz:
     name: Access key
     description: From the recorder panel (Ustawienia, Home Assistant, "Pełny dostęp"). Without a key you log in with the password.
+  integracja:
+    name: Integration with sensors and cards
+    description: Installs the sensors, cameras and dashboard cards into Home Assistant and updates them with the app. Restart Home Assistant afterwards.

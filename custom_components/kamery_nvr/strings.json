@@ -8,6 +8,10 @@
           "url": "Panel address",
           "token": "Access key"
         }
+      },
+      "found": {
+        "title": "Kamery NVR",
+        "description": "Found the recorder at {url}. Add its cameras, sensors and cards?"
       }
     },
     "error": {
