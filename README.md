@@ -11,6 +11,8 @@
 
 ## Polski
 
+Repozytorium zawiera **aplikację**, która dodaje panel kamer do bocznego paska, oraz **integrację** z kartami i czujnikami. Każda działa osobno.
+
 Integracja łączy Home Assistant z rejestratorem Kamery NVR w sieci lokalnej. Obraz, zdarzenia i nagrania są w jednym miejscu, a zmiany stanu przychodzą od razu, bez odpytywania.
 
 ### Co daje
@@ -27,10 +29,19 @@ Integracja łączy Home Assistant z rejestratorem Kamery NVR w sieci lokalnej. O
 ### Wymagania
 
 - działający rejestrator Kamery NVR (nie jest częścią tego repozytorium),
-- Home Assistant z HACS,
+- Home Assistant OS (aplikacja) lub Home Assistant z HACS (integracja),
 - klucz dostępu z panelu rejestratora.
 
-### Instalacja dla osób z licencją
+### Aplikacja w pasku bocznym (dla osób z licencją)
+
+Wymaga Home Assistant OS, bo tylko tam są aplikacje.
+
+1. Ustawienia, Aplikacje, sklep, menu z trzema kropkami, „Repozytoria”. Dodaj `https://github.com/patryk1312/kamery-nvr-ha`.
+2. Otwórz „Kamery NVR” i kliknij „Zainstaluj”.
+3. W „Konfiguracji” wpisz adres rejestratora i, żeby wchodzić bez hasła, klucz z pełnym dostępem.
+4. Uruchom aplikację i włącz „Pokaż na pasku bocznym”.
+
+### Integracja z kartami i czujnikami przez HACS (dla osób z licencją)
 
 1. HACS, menu z trzema kropkami, „Niestandardowe repozytoria”.
 2. Dodaj `https://github.com/patryk1312/kamery-nvr-ha`, typ „Integracja”.
@@ -53,7 +64,9 @@ Copyright © 2026 patryk1312. Wszelkie prawa zastrzeżone. O płatną licencję 
 
 ## English
 
-This integration connects Home Assistant to a Kamery NVR recorder on the local network. Live view, events and recordings are in one place, and state changes are pushed without polling. The interface is in Polish.
+The repository contains an **app** that adds the camera panel to the sidebar and an **integration** with cards and sensors. Each works on its own.
+
+The integration connects Home Assistant to a Kamery NVR recorder on the local network. Live view, events and recordings are in one place, and state changes are pushed without polling. The interface is in Polish.
 
 ### Features
 
@@ -69,10 +82,19 @@ This integration connects Home Assistant to a Kamery NVR recorder on the local n
 ### Requirements
 
 - a running Kamery NVR recorder (not part of this repository),
-- Home Assistant with HACS,
+- Home Assistant OS (app) or Home Assistant with HACS (integration),
 - an access key from the recorder panel.
 
-### Installation for licence holders
+### Sidebar app (for licence holders)
+
+Requires Home Assistant OS, as apps are only available there.
+
+1. Settings, Apps, store, three-dot menu, "Repositories". Add `https://github.com/patryk1312/kamery-nvr-ha`.
+2. Open "Kamery NVR" and select "Install".
+3. In "Configuration" enter the recorder address and, to skip the password, a full access key.
+4. Start the app and turn on "Show in sidebar".
+
+### Integration with cards and sensors through HACS (for licence holders)
 
 1. HACS, three-dot menu, "Custom repositories".
 2. Add `https://github.com/patryk1312/kamery-nvr-ha`, type "Integration".

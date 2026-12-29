@@ -1,0 +1,7 @@
+configuration:
+  adres:
+    name: Recorder address
+    description: For example http://192.168.1.10:8088
+  klucz:
+    name: Access key
+    description: From the recorder panel (Ustawienia, Home Assistant, "Pełny dostęp"). Without a key you log in with the password.
