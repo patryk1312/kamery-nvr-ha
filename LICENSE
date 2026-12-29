@@ -1,0 +1,44 @@
+KAMERY NVR – LICENCJA WŁASNOŚCIOWA / PROPRIETARY LICENSE
+Copyright (c) 2026 patryk1312. Wszelkie prawa zastrzeżone. All rights reserved.
+
+=== WERSJA POLSKA ===
+
+1. Definicje. „Oprogramowanie” to zawartość tego repozytorium i jego wydań, z wyjątkiem
+   składników osób trzecich z punktu 6. „Właściciel” to posiadacz konta GitHub patryk1312.
+2. Brak licencji. Udostępnienie kodu do wglądu nie jest udzieleniem licencji. To nie jest
+   oprogramowanie open source.
+3. Zakazy. Bez wcześniejszej pisemnej zgody Właściciela nie wolno Oprogramowania instalować,
+   używać (także prywatnie), kopiować, zmieniać, łączyć z innym oprogramowaniem, publikować,
+   rozpowszechniać, sprzedawać, wynajmować ani udzielać na nie licencji.
+4. Licencja płatna. Korzystanie, prywatne lub komercyjne, wymaga odpłatnej licencji udzielonej
+   na piśmie przez Właściciela. Zapytania: zakładka „Issues” w repozytorium. Zapytanie ani brak
+   odpowiedzi nie oznacza zgody.
+5. Wyjątki. Licencja nie ogranicza uprawnień, których nie można wyłączyć zgodnie z prawem, ani
+   uprawnień użytkowników GitHuba do wyświetlania i forkowania publicznego repozytorium
+   w ramach serwisu, wynikających z regulaminu GitHuba. Nie dają one prawa do używania Oprogramowania.
+6. Składniki osób trzecich. Plik custom_components/kamery_nvr/www/video-rtc.js pochodzi z projektu
+   go2rtc i podlega licencji MIT (plik LICENSE-go2rtc). Nie jest własnością Właściciela,
+   a powyższe zakazy go nie dotyczą.
+7. Brak gwarancji. Oprogramowanie jest dostarczane „tak jak jest”, bez gwarancji. W zakresie
+   dozwolonym przez prawo Właściciel nie odpowiada za szkody wynikłe z jego użycia.
+8. Prawo. Licencja podlega prawu polskiemu. W razie rozbieżności rozstrzyga wersja polska.
+
+=== ENGLISH VERSION ===
+
+1. Definitions. "Software" means the contents of this repository and its releases, except the
+   third-party components listed in section 6. "Owner" means the holder of the GitHub account patryk1312.
+2. No licence granted. Making the code viewable does not grant any licence. This is not open source
+   software.
+3. Restrictions. Without the Owner's prior written consent you may not install, use (including
+   privately), copy, modify, merge, publish, distribute, sell, rent or sublicense the Software.
+4. Paid licence. Any use, private or commercial, requires a paid licence granted in writing by the
+   Owner. Enquiries: the "Issues" tab of the repository. An enquiry or lack of reply is not consent.
+5. Exceptions. Nothing here limits rights that cannot be excluded by law, or the rights of GitHub
+   users to view and fork a public repository within the service under GitHub's Terms of Service.
+   Those rights do not include a right to use the Software.
+6. Third-party components. The file custom_components/kamery_nvr/www/video-rtc.js comes from the
+   go2rtc project and is covered by the MIT licence (see LICENSE-go2rtc). It is not the Owner's
+   property and the restrictions above do not apply to it.
+7. No warranty. The Software is provided "as is", without warranty. To the extent permitted by law,
+   the Owner is not liable for damages arising from its use.
+8. Governing law. Polish law applies. If the versions differ, the Polish version prevails.
