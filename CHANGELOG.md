@@ -1,5 +1,9 @@
 # Historia zmian / Changelog
 
+## 1.9.0
+- Wiersz `custom:kamery-nvr-wiersz` do zwykłej karty „encje”: obok stanu bramy ikonka z tym, co widzi kamera, a przy garażu także auto albo przekreślone auto. / A row for the standard entities card: a camera icon beside the gate state, and a car or crossed-out car for the parking place.
+- Czujniki miejsc zmieniają ikonę razem ze stanem. / Place sensors change their icon with the state.
+
 ## 1.8.0
 - Nowa karta „bramy i furtki”: stan bramy lub zamka, a przy ikonie znaczek kamery, która go potwierdza. Gdy kamera widzi co innego niż sterownik, kafelek robi się czerwony. / New gates card: gate or lock state with a camera badge that confirms it. The tile turns red when the camera disagrees with the controller.
 - Przyciski otwierania z potwierdzeniem drugim naciśnięciem. / Open and close buttons confirmed with a second press.

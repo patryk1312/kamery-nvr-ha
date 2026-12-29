@@ -272,6 +272,12 @@ const SAID = {open: 'Otwarta', closed: 'Zamknięta', opening: 'Otwiera się', cl
 const OPENED = new Set(['open', 'opening', 'closing', 'unlocked', 'unlocking', 'jammed', 'on']);
 const LAG = 45000;  // kamera potwierdza stan po kilku odczytach, więc świeża różnica to jeszcze nie rozbieżność
 const spotsNow = () => hub.cams.flatMap(c => (c.spots ?? []).map(s => ({...s, camera: c.id, online: c.online})));
+/** Co mówi sterownik (told), co widzi kamera (sees) i czy różnią się na tyle długo, żeby to zgłosić (settled). */
+function judge(st, spot, lock) {
+  const dead = !st || ['unavailable', 'unknown'].includes(st.state), moving = !dead && /ing$/.test(st.state);
+  const told = dead ? null : OPENED.has(st.state), sees = spot?.online && spot.state && spot.sure ? spot.state === spot.states[1] : null, apart = !lock && !moving && told !== null && sees !== null && told !== sees;
+  return {told, sees, moving, apart, settled: apart && Date.now() - Math.max(new Date(st.last_changed).getTime(), spot.since * 1000) > LAG};
+}
 const GATES_CSS = `
 .gates{display:grid;gap:8px;padding:10px;grid-template-columns:repeat(var(--cols,auto-fit),minmax(min(100%,var(--min,270px)),1fr))}
 .gate{--tone:var(--state-inactive-color,#8a9198);position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;box-sizing:border-box;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--tone) 11%,transparent)}
@@ -324,9 +330,7 @@ class GatesCard extends Card {
   fresh(r, spot) {
     const {item} = r, st = item.entity && hass.states[item.entity], dead = !!item.entity && (!st || ['unavailable', 'unknown'].includes(st.state)), kind = this.kind(item, st, spot);
     r.spot = spot;
-    const told = st && !dead ? OPENED.has(st.state) : null, sees = spot?.online && spot.state && spot.sure ? spot.state === spot.states[1] : null, moving = !dead && /ing$/.test(st?.state ?? '');
-    const lock = kind === 'lock', apart = !lock && !moving && told !== null && sees !== null && told !== sees;
-    const settled = apart && Date.now() - Math.max(new Date(st.last_changed).getTime(), spot.since * 1000) > LAG, open = settled ? sees : told ?? sees;
+    const lock = kind === 'lock', {told, sees, moving, apart, settled} = judge(st, spot, lock), open = settled ? sees : told ?? sees;
     r.name.textContent = item.name ?? spot?.name ?? st?.attributes.friendly_name ?? item.entity ?? item.spot;
     r.icon.setAttribute('icon', item.icon && !open ? item.icon : `mdi:${GATE[kind][open ? 1 : 0]}`);
     r.el.className = `gate${moving ? ' turn' : ''}${settled ? ' clash' : open === null ? '' : open ? kind === 'parking' ? '' : ' open' : ' shut'}`;
@@ -414,6 +418,55 @@ class GatesEditor extends HTMLElement {
   get top() { return {buttons: true, confirm: true, ...this.config}; }
 }
 
+// --- Wiersz do zwykłej karty „encje”: ten sam co zawsze, a przed stanem ikonki z tym, co widzi kamera ---
+const PILL = 'all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 6px;margin-inline-end:6px;border-radius:14px;vertical-align:middle;flex:none;cursor:pointer;--mdc-icon-size:18px;line-height:0;';
+class GateRow extends HTMLElement {
+  setConfig(c) {
+    if (!c.entity && !c.spot) throw new Error('Podaj „entity” albo „spot”');
+    this.config = c; this.row = null; this.marks = [c.entity && c.spot, c.car].filter(Boolean).map(id => ({id, el: el('button', {type: 'button', onclick: e => { e.stopPropagation(); const s = spotsNow().find(x => x.id === id); if (s?.online) viewer.open(s.camera, {}); }})}));
+    // Kliknięcie ikonki nie może uruchomić akcji całego wiersza.
+    for (const m of this.marks) for (const t of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'keydown']) m.el.addEventListener(t, e => e.stopPropagation(), {passive: true});
+    this.replaceChildren(); this.make(c);
+  }
+  async make(c) {
+    const {type, spot, car, controls, ...rest} = c;
+    if (c.entity) {
+      const row = (await window.loadCardHelpers()).createRowElement(controls ? rest : {...rest, type: 'simple-entity'});
+      if (this.config !== c) return;
+      this.row = row; if (hass) row.hass = hass; this.replaceChildren(row); await row.updateComplete;
+    } else {
+      const line = el('button', {type: 'button', onclick: () => { const s = spotsNow().find(x => x.id === spot); if (s?.online) viewer.open(s.camera, {}); }}), icon = ic('car'), name = el('span'), text = el('span');
+      line.style.cssText = 'all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:40px;cursor:pointer'; icon.style.cssText = 'flex:none;width:40px;text-align:center;line-height:0'; name.style.cssText = 'flex:1;min-width:0;margin-inline:16px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      line.append(icon, name, text); this.own = {line, icon, name, text}; this.replaceChildren(line);
+    }
+    this.paint();
+  }
+  set hass(h) { hass = h; if (this.row) this.row.hass = h; this.paint(); }
+  connectedCallback() { this.leave = hub.join(() => this.paint()); this.timer = setInterval(() => this.paint(), 5000); }
+  disconnectedCallback() { this.leave?.(); clearInterval(this.timer); }
+  paint() {
+    if (!hass || !this.config || !this.row && !this.own) return;
+    const spots = spotsNow(), {config: c} = this;
+    if (this.own && !c.entity) {
+      const s = spots.find(x => x.id === c.spot), {sees} = judge(null, s), {line, icon, name, text} = this.own, on = sees === true;
+      icon.setAttribute('icon', c.icon ?? `mdi:${(GATE[s?.kind] ?? GATE.gate)[on ? 1 : 0]}`); icon.style.color = on ? 'var(--state-active-color,#e8912d)' : 'var(--state-icon-color,#7b838b)';
+      name.textContent = c.name ?? s?.name ?? c.spot; text.textContent = sees === null ? hub.ok === false ? 'Brak połączenia' : 'Nie wiadomo' : s.state; line.title = 'Pokaż kamerę'; return;
+    }
+    // Ikonki stoją wewnątrz wiersza Home Assistant, tuż przed stanem albo przyciskami. Gdyby jego budowa się zmieniła, trafią na koniec wiersza.
+    const inside = this.row.shadowRoot?.querySelector('hui-generic-entity-row');
+    if (!inside && this.style.display !== 'flex') { this.style.cssText = 'display:flex;align-items:center'; this.row.style.flex = '1'; } else if (inside && this.style.display) { this.style.cssText = ''; this.row.style.flex = ''; }
+    const home = inside ?? this;
+    if (this.marks.some(m => m.el.parentNode !== home)) inside ? inside.prepend(...this.marks.map(m => m.el)) : this.append(...this.marks.map(m => m.el));
+    for (const m of this.marks) {
+      const s = spots.find(x => x.id === m.id), park = m.id === c.car, {sees, apart, settled} = judge(park ? null : hass.states[c.entity], s), tone = sees === null ? '#7b838b' : settled ? '#e5484d' : park ? sees ? '#3b8fe0' : '#7b838b' : sees ? '#e8912d' : '#3fa66b';
+      const icons = sees === null ? [park ? 'car' : 'cctv-off'] : park ? [(GATE[s.kind] ?? GATE.parking)[sees ? 1 : 0]] : settled ? ['alert', (GATE[s.kind] ?? GATE.gate)[sees ? 1 : 0]] : [(GATE[s.kind] ?? GATE.gate)[sees ? 1 : 0]];
+      const text = !s ? hub.ok ? 'Nie ma takiego miejsca w rejestratorze' : 'Brak połączenia z rejestratorem' : sees === null ? `${s.name}: kamera nie jest teraz pewna` : `${park ? `${s.name}: ` : 'Kamera widzi: '}${s.state.toLowerCase()}${settled ? '. Sterownik podaje co innego' : apart ? '. Sprawdzam' : ''}`, key = icons + tone + text;
+      if (m.key === key) continue;
+      m.key = key; m.el.style.cssText = `${PILL}color:${tone};background:color-mix(in srgb,${tone} ${settled ? 28 : 18}%,transparent)`; m.el.title = text; m.el.setAttribute('aria-label', text); m.el.replaceChildren(...icons.map(ic));
+    }
+  }
+}
+
 // --- Gotowy pulpit: zdarzenia, trzy główne kamery i wszystkie kamery ---
 class Board extends HTMLElement {
   static async generate(config, h) {
@@ -428,7 +481,7 @@ class Board extends HTMLElement {
 }
 
 const define = (name, cls) => { if (!customElements.get(name)) customElements.define(name, cls); };
-define('kamery-nvr-card', WallCard); define('kamery-nvr-zdarzenia', EventsCard); define('kamery-nvr-kamera', CameraCard); define('kamery-nvr-bramy', GatesCard); define('kamery-nvr-bramy-edytor', GatesEditor); define('ll-strategy-dashboard-kamery-nvr', Board);
+define('kamery-nvr-card', WallCard); define('kamery-nvr-zdarzenia', EventsCard); define('kamery-nvr-kamera', CameraCard); define('kamery-nvr-bramy', GatesCard); define('kamery-nvr-bramy-edytor', GatesEditor); define('kamery-nvr-wiersz', GateRow); define('ll-strategy-dashboard-kamery-nvr', Board);
 (window.customCards ??= []).push(
   {type: 'kamery-nvr-bramy', name: 'Kamery NVR: bramy i furtki', description: 'Stan bram ze znaczkiem kamery, która go potwierdza, i przyciski', preview: false},
   {type: 'kamery-nvr-zdarzenia', name: 'Kamery NVR: zdarzenia', description: 'Pasek ostatnich zdarzeń, kliknięcie odtwarza nagranie', preview: false},

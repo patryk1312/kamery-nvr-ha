@@ -5,6 +5,9 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from .entity import CameraPart, LinePart, follow, lines
 
 
+ICONS = {"gate": ("mdi:gate", "mdi:gate-open"), "garage": ("mdi:garage", "mdi:garage-open"), "parking": ("mdi:car-off", "mdi:car")}  # stan pierwszy i drugi
+
+
 async def async_setup_entry(hass, entry, add):
     follow(entry, add, lambda c, cam: ([LastCar(c, cam)] if c.data[cam].get("plates") else []) +
            [Today(c, cam, x, way) for x in lines(c, cam) for way in ("in", "out") if x["ways"] in ("both", way)] +
@@ -50,7 +53,6 @@ class Today(LinePart, SensorEntity):
 
 class Place(CameraPart, SensorEntity):
     """Stan miejsca, którego program nauczył się z przykładów, na przykład brama otwarta."""
-    _attr_icon = "mdi:gate"
 
     def __init__(self, coordinator, cam, spot):
         super().__init__(coordinator, cam, f"spot_{spot['id']}")
@@ -68,6 +70,12 @@ class Place(CameraPart, SensorEntity):
     @property
     def native_value(self):
         return self.now["state"] if self.now else None
+
+    @property
+    def icon(self):
+        s = self.now or {}
+        first, second = ICONS.get(s.get("kind"), ICONS["gate"])
+        return second if s.get("state") and s["state"] == s["states"][-1] else first
 
     @property
     def extra_state_attributes(self):

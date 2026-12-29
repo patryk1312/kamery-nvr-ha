@@ -58,6 +58,7 @@ Klucza nie publikuj, także w zgłoszeniach.
 | `custom:kamery-nvr-kamera` | jedną kamerę |
 | `custom:kamery-nvr-card` | wszystkie kamery |
 | `custom:kamery-nvr-bramy` | bramy i furtki: stan, znaczek kamery, która go potwierdza, przyciski |
+| `custom:kamery-nvr-wiersz` | wiersz do zwykłej karty „encje”: stan i ikonka z kamery |
 
 ### Licencja
 
