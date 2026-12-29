@@ -1,5 +1,11 @@
 # Historia zmian / Changelog
 
+## 1.7.0
+- Kamera na całym ekranie nie pokazuje już dwóch obrazów naraz. / A full screen camera no longer shows two pictures at once.
+- Przycisk „wstecz” telefonu i przeglądarki oraz nowa strzałka: ze zdarzenia na żywo, z kamery na pulpit. / The phone and browser back button, and a new arrow, return from an event to live view and from a camera to the dashboard.
+- Nowy wygląd dużego okna: zdarzenia obok obrazu, na telefonie pod nim, a przyciski same znikają. / New large view: events beside the picture, or below it on a phone, and controls that hide on their own.
+- Kliknięcie obrazu na karcie kamery otwiera duże okno. / Clicking the picture on a camera card opens the large view.
+
 ## 1.6.1
 - Opis po polsku i angielsku oraz licencja. / Polish and English description, licence.
 - Formularz nie podpowiada adresu rejestratora. / The form no longer suggests a recorder address.

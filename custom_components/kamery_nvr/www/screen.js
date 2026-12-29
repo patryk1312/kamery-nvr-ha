@@ -20,7 +20,9 @@ export const SCREEN_CSS = `
 .screen .stage,.screen .pan{position:absolute;inset:0;overflow:hidden}.screen .pan{transform-origin:0 0}
 .screen live-view{position:absolute;inset:0;display:block}
 .screen :is(live-view :is(img,video),.pan>:is(img,video,canvas)){position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,contain)}
-.screen live-view video{opacity:0}.screen live-view.playing video{opacity:1}.screen live-view img:not([src]){visibility:hidden}
+.screen live-view video{opacity:0}.screen live-view.playing video{opacity:1}.screen live-view img:not([src]),.screen live-view.playing img{visibility:hidden}
+/* Warstwy mają różne proporcje. Bez czarnego tła mniejsza wystaje spod większej i widać dwa obrazy naraz. */
+.screen live-view:is(.shown,.playing),.screen full-view.on{background:#000}
 .screen full-view{position:absolute;inset:0;opacity:0}.screen full-view.on{opacity:1}.screen full-view video{width:100%;height:100%;object-fit:var(--fit,contain)}
 .screen .ctl{position:absolute;inset:auto 0 0 0;z-index:3;display:flex;align-items:center;gap:2px;padding:28px 8px 6px;background:linear-gradient(transparent,#000000c4);transition:opacity .15s}
 .screen .ctl button{all:unset;box-sizing:border-box;min-width:40px;height:40px;display:grid;place-items:center;border-radius:8px;cursor:pointer;color:#fff;font:600 13px system-ui,sans-serif}
@@ -29,14 +31,15 @@ export const SCREEN_CSS = `
 .screen .ctl .now{padding:0 10px;height:28px;min-width:0;border-radius:99px;margin:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}.screen .ctl .now.on{background:#d11f45;cursor:default}
 .screen .ctl .sp{flex:1}
 @media(hover:hover){.screen .ctl.quiet{opacity:0}.screen:hover .ctl.quiet,.screen:focus-within .ctl.quiet{opacity:1}}
+.screen .ctl{transition:opacity .2s}.screen.idle:not(:has(:focus-visible)) .ctl{opacity:0;pointer-events:none}
 @container(max-width:430px){.screen .ctl .wide{display:none}.screen .ctl button{min-width:36px}}
 `;
 
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(Boolean)); return e; };
 
 /**
- * o: {cam, codecs, fps, full, first, quiet, wide(), say(tekst), video(id)}
- * full: od razu pełna jakość; first: klatka na start; quiet: przyciski tylko po najechaniu; wide(): własne powiększenie.
+ * o: {cam, codecs, fps, full, first, quiet, wide(), now(), say(tekst), video(id)}
+ * full: od razu pełna jakość; first: klatka na start; quiet: przyciski tylko po najechaniu; wide(): własne powiększenie; now(): własny powrót na żywo.
  */
 export class Screen {
   constructor(o) {
@@ -45,12 +48,13 @@ export class Screen {
     const b = (ic, text, fn, cls = '') => { const x = el('button', cls, ICONS[ic] ? glyph(ic) : ic); x.type = 'button'; x.title = text; x.setAttribute('aria-label', text); x.onclick = e => { e.stopPropagation(); fn(); }; return x; };
     this.b = {
       back: b('back', '10 sekund wstecz', () => this.skip(-10)), play: b('pause', 'Pauza', () => this.toggle()), fwd: b('fwd', '10 sekund do przodu', () => this.skip(10), 'wide'),
-      now: b('Na żywo', 'Wróć na żywo', () => { if (!o.rec) this.live(); }, 'now on'), speed: b('1×', 'Prędkość', () => this.faster(), 'wide'),
+      now: b('Na żywo', 'Wróć na żywo', () => { if (o.now) o.now(); else if (!o.rec) this.live(); }, 'now on'), speed: b('1×', 'Prędkość', () => this.faster(), 'wide'),
       sound: b('mute', 'Włącz dźwięk', () => this.sound()), pip: b('pip', 'Obraz w obrazie', () => this.pip(), 'wide'), full: b('full', 'Pełny ekran', () => this.wide()),
     };
     if (!document.pictureInPictureEnabled) this.b.pip.style.display = 'none';
     this.ctl = el('div', `ctl${o.quiet ? ' quiet' : ''}`, this.b.back, this.b.play, this.b.fwd, this.b.now, el('span', 'sp'), this.b.speed, this.b.sound, this.b.pip, this.b.full);
     this.el = el('div', 'screen', this.stage, this.ctl);
+    if (!o.quiet) { this.wake = () => { this.moved = Date.now(); this.el.classList.remove('idle'); }; for (const t of ['pointermove', 'pointerdown', 'keydown']) this.el.addEventListener(t, this.wake); this.wake(); }
     this.timer = setInterval(() => this.draw(), 500);
     if (!o.rec) this.live(o.first);
   }
@@ -168,6 +172,7 @@ export class Screen {
     const lag = this.film ? 0 : this.loud ? 0 : this.view?.behind ? this.view.lag : 0, live = !this.film && !lag && !!(this.loud || this.view);
     b.now.classList.toggle('on', live); b.now.textContent = this.film && this.segs ? new Date((this.segs[this.i].start + this.film.currentTime) * 1000).toLocaleTimeString('pl-PL') : live ? 'Na żywo' : lag ? `−${Math.round(lag)} s` : 'Na żywo';
     if (live) this.speed = 1;
+    if (this.wake && live && Date.now() - this.moved > 4000 && !v?.paused) this.el.classList.add('idle'); else if (this.wake && !live) this.el.classList.remove('idle');
     b.speed.textContent = `${this.speed}×`.replace('.', ',');
   }
   stop() { clearInterval(this.timer); this.clear(); }

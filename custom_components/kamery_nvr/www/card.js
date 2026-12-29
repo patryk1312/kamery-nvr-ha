@@ -1,5 +1,6 @@
 // Karty Lovelace: zdarzenia, pojedyncza kamera i ściana kamer z rejestratora Kamery NVR.
 import {freeze, liveView, source} from './player.js';
+import {step} from './back.js';
 import {SCREEN_CSS, Screen, preview, zoomable} from './screen.js';
 
 const LABELS = {person: 'Osoba', bicycle: 'Rower', car: 'Auto', motorcycle: 'Motocykl', bus: 'Autobus', truck: 'Ciężarówka', cat: 'Kot', dog: 'Pies', bird: 'Ptak'};
@@ -76,19 +77,22 @@ button{font:inherit;color:inherit}[hidden]{display:none!important}
 .chip{font-size:12px;font-weight:600;background:#e5484d;color:#fff;border-radius:6px;padding:2px 8px;white-space:nowrap}
 .menu{position:relative}.menu div{position:absolute;right:0;bottom:44px;z-index:6;min-width:210px;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:12px;box-shadow:0 8px 24px #0006;padding:6px}
 .menu div button{width:100%;height:42px;border-radius:8px;display:flex;align-items:center;gap:12px;padding:0 12px;color:inherit}
-.one{aspect-ratio:16/9;--fit:cover}.lost{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:6px;color:#b9bec4;background:#15171acc;--mdc-icon-size:34px;font-size:13px;pointer-events:none}
+.one{aspect-ratio:16/9;--fit:cover}.one .stage{cursor:pointer}.lost{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:6px;color:#b9bec4;background:#15171acc;--mdc-icon-size:34px;font-size:13px;pointer-events:none}
 .grid{display:grid;gap:4px;padding:4px;grid-template-columns:repeat(var(--cols,auto-fill),minmax(min(100%,var(--min,200px)),1fr))}
 .tile{all:unset;box-sizing:border-box;position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;cursor:pointer;color:#fff}
 .tile::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;z-index:3}.tile.moving::after{box-shadow:inset 0 0 0 3px #e5484d}.tile:focus-visible::after{box-shadow:inset 0 0 0 3px var(--primary-color)}
 .tile .label{position:absolute;left:6px;bottom:6px;z-index:3;max-width:calc(100% - 12px);box-sizing:border-box;display:flex;align-items:center;gap:6px;background:#000000b0;padding:3px 9px;border-radius:99px;font-size:12px}.tile .label b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .chip{position:absolute;right:6px;top:6px;z-index:3}
 .tile live-view{position:absolute;inset:0;display:block;pointer-events:none}.tile live-view :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.tile live-view video{opacity:0}.tile live-view.playing video{opacity:1}.tile live-view img:not([src]){visibility:hidden}
+.tile live-view video{opacity:0}.tile live-view.playing video{opacity:1}.tile live-view img:not([src]),.tile live-view.playing img{visibility:hidden}
 `;
 const VIEWER = `
-dialog{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0c0d0f;color:#f1f3f5;font:15px/1.4 system-ui,sans-serif}dialog[open]{display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;padding-top:max(6px,env(safe-area-inset-top))}.top b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top button{color:#f1f3f5}
-.screen{flex:1;min-height:0}.events{flex:none;min-height:104px;padding-bottom:max(10px,env(safe-area-inset-bottom));--size:84px;--secondary-text-color:#a3abb3}
+dialog{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0c0d0f;color:#f1f3f5;font:15px/1.4 system-ui,sans-serif}dialog[open]{display:flex;flex-direction:column}dialog:focus{outline:none}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}.top b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top b{font-size:17px}.top button{color:#f1f3f5;background:#262a2e}.top button:hover{background:#3a4046}
+.watch{flex:1;min-height:0;display:flex;flex-direction:column}.watch .screen{flex:1;min-height:0;min-width:0}.events{flex:none;min-height:104px;padding-bottom:max(10px,env(safe-area-inset-bottom));--size:84px;--secondary-text-color:#a3abb3}
+@media(min-width:701px){.watch{flex-direction:row;gap:10px;padding:0 10px 10px}.watch .screen{border-radius:16px}.events{flex:0 0 132px;flex-direction:column;overflow:hidden auto;padding:3px 8px 3px 3px;--size:auto}.events img{aspect-ratio:4/3}}
+@media(max-width:700px){.top{gap:5px}.top b{font-size:15px;line-height:1.25;white-space:normal;max-height:2.5em}}
+@media(max-width:700px) and (orientation:portrait){.watch .screen{flex:none;aspect-ratio:16/9}.events{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:max-content;align-content:start;overflow:hidden auto;padding:12px}}
 .note{margin:0;padding:6px 16px;background:#262a2e;font-size:14px}`;
 
 /** Rząd zdarzeń. Zmienia tylko to, co nowe, więc nic nie mruga. */
@@ -116,28 +120,31 @@ const viewer = {
   open(cam, {first, event, motion} = {}) {
     if (!this.dlg) {
       const host = el('div'), root = host.attachShadow({mode: 'open'});
-      this.dlg = el('dialog', {onclose: () => { this.close(); }}); this.dlg.addEventListener('keydown', e => { if (e.target.closest('input')) return; const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (d) this.next(d); });
+      this.dlg = el('dialog', {onclose: () => { if (this.dlg.open) return; this.left?.(); this.left = this.leftEvent = null; this.close(); }}); this.dlg.addEventListener('cancel', e => { e.preventDefault(); this.back(); }); this.dlg.addEventListener('keydown', e => { if (e.target.closest('input')) return; const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (d) this.next(d); });
       root.append(el('style', {textContent: CSS + SCREEN_CSS + VIEWER}), this.dlg); document.body.append(host);
     }
     this.close(true); this.cam = cam; this.motion = motion;
     const c = hub.cams.find(x => x.id === cam) ?? {id: cam, name: cam}, {dlg} = this;
     this.title = el('b'); this.note = el('p', {className: 'note', hidden: true}); this.note.setAttribute('role', 'status'); this.row = el('div', {className: 'events'});
-    this.screen = new Screen({cam, codecs: c.codecs, fps: c.fps, full: true, first, say: t => this.say(t), broken: () => this.event && this.photo(this.event, 'Ta przeglądarka nie odtworzy filmu z tej kamery (H.265). Pokazuję zdjęcie.'), video: id => get(`video/${id}`)});
+    this.screen = new Screen({cam, codecs: c.codecs, fps: c.fps, full: true, first, say: t => this.say(t), now: () => { if (!this.event) this.screen.live(); else if (this.leftEvent) this.back(); else this.live(); }, broken: () => this.event && this.photo(this.event, 'Ta przeglądarka nie odtworzy filmu z tej kamery (H.265). Pokazuję zdjęcie.'), video: id => get(`video/${id}`)});
     this.whole = zoomable(this.screen.stage, this.screen.pan);
-    dlg.replaceChildren(el('div', {className: 'top'}, this.title, btn('camera', 'Zapisz zdjęcie', () => this.screen.shot(c.name)), btn('chevron-left', 'Poprzednia kamera', () => this.next(-1)), btn('chevron-right', 'Następna kamera', () => this.next(1)),
-      btn('history', 'Nagrania w panelu', () => { dlg.close(); go(`${PANEL}#rec/${cam}/${Math.floor((this.event?.start ?? Date.now() / 1000 - 60))}`); }), btn('close', 'Zamknij', () => dlg.close())), this.note, this.screen.el, this.row);
+    dlg.replaceChildren(el('div', {className: 'top'}, btn('arrow-left', 'Wróć', () => this.back()), this.title, btn('camera', 'Zapisz zdjęcie', () => this.screen.shot(c.name)), btn('chevron-left', 'Poprzednia kamera', () => this.next(-1)), btn('chevron-right', 'Następna kamera', () => this.next(1)),
+      btn('history', 'Nagrania w panelu', () => { dlg.close(); go(`${PANEL}#rec/${cam}/${Math.floor((this.event?.start ?? Date.now() / 1000 - 60))}`); })), this.note, el('div', {className: 'watch'}, this.screen.el, this.row));
     this.name(c.name);
-    if (!dlg.open) { dlg.showModal(); hub.subs.forEach(f => f.hold?.(true)); }
+    if (!dlg.open) { dlg.tabIndex = -1; dlg.showModal(); dlg.focus(); hub.subs.forEach(f => f.hold?.(true)); this.left = step(() => { this.left = null; dlg.close(); }); }
     this.leave = hub.join(() => this.update()); this.update();
     if (event) this.play(event);
   },
+  /** Jedno „wstecz”: z odtwarzanego zdarzenia na żywo, a stamtąd do pulpitu. */
+  back() { if (this.leftEvent) { this.leftEvent(); this.leftEvent = null; this.live(); } else this.dlg.close(); },
+  live() { this.event = null; this.mark(); this.whole(); this.name(camName(this.cam)); this.screen.live(); },
   name(t) { this.title.textContent = t; },
   say(t) { this.note.textContent = t; this.note.hidden = !t; clearTimeout(this.hush); this.hush = setTimeout(() => { this.note.hidden = true; }, 6000); },
   async update() {
     const c = hub.cams.find(x => x.id === this.cam), key = c && [c.id, c.last, c.moving, c.labels, c.filmed].join();
     if (!c || key === this.key) return;
     this.key = key; const {cam, row} = this;
-    try { const list = await recentOf([cam], 40, this.motion); if (cam === this.cam) { await fill(row, list, e => this.play(e)); this.mark(); if (!list.length) row.replaceChildren(el('p', {className: 'none', textContent: 'Brak zdarzeń z tej kamery.'})); } } catch { this.key = null; }
+    try { const list = await recentOf([cam], 40, this.motion); if (cam === this.cam) { await fill(row, list, e => { if (!this.event && !this.leftEvent) this.leftEvent = step(() => { this.leftEvent = null; this.live(); }); this.play(e); }); this.mark(); if (!list.length) row.replaceChildren(el('p', {className: 'none', textContent: 'Brak zdarzeń z tej kamery.'})); } } catch { this.key = null; }
   },
   mark() { for (const b of this.row.children) b.setAttribute('aria-current', `${!!this.event && +b.dataset.id === this.event.id}`); },
   async play(e) {
@@ -149,7 +156,7 @@ const viewer = {
     this.photo(e, 'Z tej chwili jest tylko zdjęcie, bo kamera wtedy nie nagrywała.');
   },
   async photo(e, why) { const {screen} = this, src = await get(`events/${e.id}.jpg`); if (screen !== this.screen || e !== this.event) return; screen.image(src, 'Zdjęcie ze zdarzenia'); this.say(why); },
-  next(d) { const all = hub.cams, i = all.findIndex(c => c.id === this.cam); if (all.length > 1) this.open(all[(i + d + all.length) % all.length].id, {motion: this.motion}); },
+  next(d) { const all = hub.cams, i = all.findIndex(c => c.id === this.cam); if (all.length > 1) { this.leftEvent?.(); this.leftEvent = null; this.open(all[(i + d + all.length) % all.length].id, {motion: this.motion}); } },
   close(again) { this.leave?.(); this.leave = null; this.screen?.stop(); this.screen = this.event = this.key = null; if (!again) { this.dlg.replaceChildren(); hub.subs.forEach(f => f.hold?.(false)); } },
 };
 
@@ -208,8 +215,7 @@ class CameraCard extends Card {
     const item = (icon, text, fn) => el('button', {type: 'button', onclick: () => { this.menu.hidden = true; fn(); }}, ic(icon), text), id = this.config.camera;
     this.menu = el('div', {hidden: true}, item('history', 'Nagrania', () => go(`${PANEL}#rec/${id}/${Math.floor(Date.now() / 1000 - 60)}`)), item('bell-outline', 'Zdarzenia', () => go(`${PANEL}#events/${id}`)), item('cog-outline', 'Ustawienia kamery', () => go(`${PANEL}#camera/${id}`)));
     this.away = e => { if (!e.composedPath().includes(this.menu.parentNode)) this.menu.hidden = true; };
-    this.body.replaceChildren(this.holder, el('div', {className: 'foot'}, this.dot, this.label, this.chip, btn('camera', 'Zapisz zdjęcie', () => this.screen?.shot(this.label.textContent)), btn('arrow-expand', 'Powiększ, zdarzenia i nagrania', () => this.big()),
-      el('span', {className: 'menu'}, btn('dots-vertical', 'Więcej', () => { this.menu.hidden = !this.menu.hidden; }), this.menu)));
+    this.body.replaceChildren(this.holder, el('div', {className: 'foot'}, this.dot, this.label, this.chip, btn('camera', 'Zapisz zdjęcie', () => this.screen?.shot(this.label.textContent)), el('span', {className: 'menu'}, btn('dots-vertical', 'Więcej', () => { this.menu.hidden = !this.menu.hidden; }), this.menu)));
     document.addEventListener('click', this.away);
   }
   big() { viewer.open(this.config.camera, {first: this.screen && freeze(this.screen.view), motion: this.config.motion}); }
@@ -220,7 +226,8 @@ class CameraCard extends Card {
     if (!c) { this.dot.className = 'dot off'; return; }
     if (!this.screen) {
       this.off = el('div', {className: 'lost', hidden: true}, ic('video-off-outline'), 'Brak sygnału');
-      this.screen = new Screen({cam: c.id, codecs: c.codecs, fps: c.fps, smooth: this.config.smooth !== false, quiet: true, say, wide: () => { const e = this.screen.el; if (document.fullscreenElement) document.exitFullscreen(); else if (e.requestFullscreen) e.requestFullscreen().catch(() => this.big()); else this.big(); }});
+      this.screen = new Screen({cam: c.id, codecs: c.codecs, fps: c.fps, smooth: this.config.smooth !== false, quiet: true, say, wide: () => this.big()});
+      this.screen.stage.onclick = () => this.big();
       this.screen.el.classList.add('one'); this.screen.el.append(this.off); this.holder.replaceChildren(this.screen.el);
     }
     this.off.hidden = c.online; this.dot.className = `dot${!c.online ? ' off' : c.recording ? ' rec' : ''}`; this.dot.title = !c.online ? 'Brak sygnału' : c.recording ? 'Nagrywa' : 'Działa';

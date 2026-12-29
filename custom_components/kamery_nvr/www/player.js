@@ -60,7 +60,7 @@ class LiveView extends HTMLElement {
   keep = 15;  // tyle sekund wstecz zostaje w pamięci
   connectedCallback() {
     this.active = true;
-    this.img = new Image(); this.img.alt = ''; this.img.onerror = () => this.img.removeAttribute('src');
+    this.img = new Image(); this.img.alt = ''; this.img.onload = () => this.classList.add('shown'); this.img.onerror = () => this.img.removeAttribute('src');
     this.video = document.createElement('video');
     this.video.muted = true; this.video.playsInline = true; this.video.disableRemotePlayback = true;
     this.video.onplaying = () => { this.classList.add('playing'); this.dispatchEvent(new Event('live')); };
