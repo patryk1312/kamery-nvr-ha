@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kamery NVR",
+        "description": "Klucz utworzysz w panelu kamer: Ustawienia, Home Assistant.",
+        "data": {
+          "url": "Adres panelu kamer",
+          "token": "Klucz dostępu"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Adres musi zaczynać się od http:// lub https://",
+      "invalid_auth": "Klucz jest nieprawidłowy",
+      "cannot_connect": "Nie można połączyć się z panelem"
+    },
+    "abort": {
+      "reauth_successful": "OK",
+      "single_instance_allowed": "OK",
+      "reconfigure_successful": "Zapisano"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Ruch"
+      },
+      "person": {
+        "name": "Osoba"
+      },
+      "vehicle": {
+        "name": "Pojazd"
+      },
+      "animal": {
+        "name": "Zwierzę"
+      }
+    },
+    "sensor": {
+      "car": {
+        "name": "Ostatnie auto"
+      },
+      "sound": {
+        "name": "Ostatni dźwięk"
+      }
+    },
+    "image": {
+      "last_event": {
+        "name": "Ostatnie zdarzenie"
+      }
+    }
+  }
+}

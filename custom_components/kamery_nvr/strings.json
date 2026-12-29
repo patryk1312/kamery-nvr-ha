@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kamery NVR",
+        "description": "Create the key in the camera panel: Settings, Security, Home Assistant.",
+        "data": {
+          "url": "Panel address",
+          "token": "Access key"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "The address must start with http:// or https://",
+      "invalid_auth": "Invalid key",
+      "cannot_connect": "Cannot connect to the panel"
+    },
+    "abort": {
+      "reauth_successful": "OK",
+      "single_instance_allowed": "OK",
+      "reconfigure_successful": "OK"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Motion"
+      },
+      "person": {
+        "name": "Person"
+      },
+      "vehicle": {
+        "name": "Vehicle"
+      },
+      "animal": {
+        "name": "Animal"
+      }
+    },
+    "sensor": {
+      "car": {
+        "name": "Last car"
+      },
+      "sound": {
+        "name": "Last sound"
+      }
+    },
+    "image": {
+      "last_event": {
+        "name": "Last event"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+name: Wydanie
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  wydanie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nowe wydanie, gdy zmienił się numer wersji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(jq -r .version custom_components/kamery_nvr/manifest.json)"
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "$v" --notes "Kamery NVR $v"
