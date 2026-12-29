@@ -57,6 +57,7 @@ Klucza nie publikuj, także w zgłoszeniach.
 | `custom:kamery-nvr-zdarzenia` | ostatnie zdarzenia |
 | `custom:kamery-nvr-kamera` | jedną kamerę |
 | `custom:kamery-nvr-card` | wszystkie kamery |
+| `custom:kamery-nvr-bramy` | bramy i furtki: stan, znaczek kamery, która go potwierdza, przyciski |
 
 ### Licencja
 

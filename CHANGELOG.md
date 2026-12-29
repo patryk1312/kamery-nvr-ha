@@ -1,5 +1,9 @@
 # Historia zmian / Changelog
 
+## 1.8.0
+- Nowa karta „bramy i furtki”: stan bramy lub zamka, a przy ikonie znaczek kamery, która go potwierdza. Gdy kamera widzi co innego niż sterownik, kafelek robi się czerwony. / New gates card: gate or lock state with a camera badge that confirms it. The tile turns red when the camera disagrees with the controller.
+- Przyciski otwierania z potwierdzeniem drugim naciśnięciem. / Open and close buttons confirmed with a second press.
+
 ## 1.7.0
 - Kamera na całym ekranie nie pokazuje już dwóch obrazów naraz. / A full screen camera no longer shows two pictures at once.
 - Przycisk „wstecz” telefonu i przeglądarki oraz nowa strzałka: ze zdarzenia na żywo, z kamery na pulpit. / The phone and browser back button, and a new arrow, return from an event to live view and from a camera to the dashboard.

@@ -266,6 +266,154 @@ class WallCard extends Card {
   static getConfigForm() { return form([{name: 'title', selector: {text: {}}}, pickCams('cameras', true), {name: 'columns', selector: {number: {min: 1, max: 8, mode: 'box'}}}, {name: 'smooth', default: true, selector: {boolean: {}}}], TEXT); }
 }
 
+// --- Bramy i furtki: stan ze sterownika, a przy nim znaczek z tym, co widzi kamera ---
+const GATE = {gate: ['gate', 'gate-open'], garage: ['garage', 'garage-open'], door: ['door-closed', 'door-open'], lock: ['lock', 'lock-open-variant'], parking: ['car-off', 'car']};
+const SAID = {open: 'Otwarta', closed: 'Zamknięta', opening: 'Otwiera się', closing: 'Zamyka się', locked: 'Zaryglowana', unlocked: 'Odryglowana', locking: 'Rygluje się', unlocking: 'Otwiera się', jammed: 'Zablokowana, sprawdź', on: 'Otwarta', off: 'Zamknięta'};
+const OPENED = new Set(['open', 'opening', 'closing', 'unlocked', 'unlocking', 'jammed', 'on']);
+const LAG = 45000;  // kamera potwierdza stan po kilku odczytach, więc świeża różnica to jeszcze nie rozbieżność
+const spotsNow = () => hub.cams.flatMap(c => (c.spots ?? []).map(s => ({...s, camera: c.id, online: c.online})));
+const GATES_CSS = `
+.gates{display:grid;gap:8px;padding:10px;grid-template-columns:repeat(var(--cols,auto-fit),minmax(min(100%,var(--min,270px)),1fr))}
+.gate{--tone:var(--state-inactive-color,#8a9198);position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;box-sizing:border-box;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--tone) 11%,transparent)}
+.gate.shut{--tone:#3fa66b}.gate.open{--tone:#e8912d}.gate.clash{--tone:#e5484d}
+.gate .main{all:unset;flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer;border-radius:12px}
+.gate .pic{position:relative;flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--tone) 24%,transparent);color:var(--tone);--mdc-icon-size:25px}
+.gate .eye{position:absolute;right:-5px;bottom:-4px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:var(--mark,#7b838b);color:#fff;--mdc-icon-size:13px;box-shadow:0 0 0 2px var(--ha-card-background,var(--card-background-color,#1c1c1c))}
+.gate .eye.yes{--mark:#25804c}.gate .eye.no{--mark:#cf2f36}
+.gate .txt{min-width:0;display:grid;gap:1px}.gate b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate small{font-size:13px;line-height:1.3;color:var(--secondary-text-color)}.gate.clash small{color:var(--primary-text-color)}
+.gate .do{display:flex;gap:6px;flex:none}.gate .do button{all:unset;box-sizing:border-box;min-width:44px;height:44px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--primary-text-color);background:color-mix(in srgb,var(--primary-text-color) 9%,transparent);--mdc-icon-size:22px}
+.gate .do button:hover{background:color-mix(in srgb,var(--primary-text-color) 16%,transparent)}.gate :is(button,.main):focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.gate .do button.sure{padding:0 14px;background:#c2410c;color:#fff;font-size:14px;font-weight:600}.gate .do button:disabled{opacity:.4;cursor:default}
+.gate.turn .pic ha-icon{animation:turn 1.2s ease-in-out infinite alternate}@keyframes turn{to{opacity:.35}}@media(prefers-reduced-motion:reduce){.gate.turn .pic ha-icon{animation:none}}
+`;
+
+class GatesCard extends Card {
+  check(c) {
+    if (c.items && !Array.isArray(c.items)) throw new Error('„items” musi być listą bram');
+  }
+  set hass(h) { const old = hass; super.hass = h; if (this.rows && old !== h && this.items.some(i => i.entity && old?.states[i.entity] !== h.states[i.entity])) this.paint(); }
+  get hass() { return hass; }
+  /** Bez listy karta pokazuje wszystko, co kamery rozpoznają. */
+  get items() { return this.config.items?.length ? this.config.items.filter(i => i.entity || i.spot) : spotsNow().map(s => ({spot: s.id})); }
+  build() {
+    this.rows = null; this.grid = el('div', {className: 'gates'}); this.body.replaceChildren(el('style', {textContent: GATES_CSS}), this.grid);
+    this.grid.style.setProperty('--cols', this.config.columns || 'auto-fit'); this.grid.style.setProperty('--min', this.config.columns ? '0px' : '270px');
+    clearInterval(this.timer); if (this.isConnected) this.timer = setInterval(() => this.paint(), 5000);
+  }
+  update() { this.timer ??= setInterval(() => this.paint(), 5000); this.paint(); }
+  drop() { clearInterval(this.timer); this.timer = null; for (const r of this.rows ?? []) clearTimeout(r.wait); }
+  /** Bez rejestratora sterowanie nadal działa, znika tylko znaczek kamery. */
+  show() { this.update(); }
+  paint() {
+    const {items} = this, key = JSON.stringify(items);
+    if (key !== this.key || !this.rows) { this.key = key; this.rows = items.map(i => this.row(i)); this.grid.replaceChildren(...(this.rows.length ? this.rows.map(r => r.el) : [el('p', {className: 'none', textContent: 'Dodaj bramę w ustawieniach karty.'})])); }
+    const spots = spotsNow(); for (const r of this.rows) this.fresh(r, spots.find(s => s.id === r.item.spot));
+  }
+  row(item) {
+    const r = {item, armed: ''};
+    r.icon = ic('gate'); r.eye = el('span', {className: 'eye', hidden: true}); r.name = el('b'); r.text = el('small'); r.acts = el('div', {className: 'do'});
+    r.main = el('button', {className: 'main', type: 'button', onclick: () => this.look(r)}, el('span', {className: 'pic'}, r.icon, r.eye), el('span', {className: 'txt'}, r.name, r.text));
+    r.el = el('div', {className: 'gate'}, r.main, r.acts); return r;
+  }
+  /** Kliknięcie pokazuje kamerę, a gdy jej nie ma, szczegóły encji. */
+  look(r) {
+    if (r.spot?.online) return viewer.open(r.spot.camera, {});
+    if (r.item.entity) this.dispatchEvent(new CustomEvent('hass-more-info', {detail: {entityId: r.item.entity}, bubbles: true, composed: true}));
+  }
+  fresh(r, spot) {
+    const {item} = r, st = item.entity && hass.states[item.entity], dead = !!item.entity && (!st || ['unavailable', 'unknown'].includes(st.state)), kind = this.kind(item, st, spot);
+    r.spot = spot;
+    const told = st && !dead ? OPENED.has(st.state) : null, sees = spot?.online && spot.state && spot.sure ? spot.state === spot.states[1] : null, moving = !dead && /ing$/.test(st?.state ?? '');
+    const lock = kind === 'lock', apart = !lock && !moving && told !== null && sees !== null && told !== sees;
+    const settled = apart && Date.now() - Math.max(new Date(st.last_changed).getTime(), spot.since * 1000) > LAG, open = settled ? sees : told ?? sees;
+    r.name.textContent = item.name ?? spot?.name ?? st?.attributes.friendly_name ?? item.entity ?? item.spot;
+    r.icon.setAttribute('icon', item.icon && !open ? item.icon : `mdi:${GATE[kind][open ? 1 : 0]}`);
+    r.el.className = `gate${moving ? ' turn' : ''}${settled ? ' clash' : open === null ? '' : open ? kind === 'parking' ? '' : ' open' : ' shut'}`;
+    r.eye.hidden = !spot || lock && sees === null; r.eye.className = `eye${sees === null ? '' : settled ? ' no' : told === null || told === sees ? ' yes' : ''}`;
+    const mark = sees === null ? 'help' : settled ? 'exclamation-thick' : apart ? 'dots-horizontal' : 'cctv'; if (r.mark !== mark) { r.mark = mark; r.eye.replaceChildren(ic(mark)); }
+    const said = st && !dead ? SAID[st.state] ?? st.state : '', since = t => { const d = (Date.now() - t) / 60000; return d < 1 ? 'przed chwilą' : d < 60 ? `od ${Math.floor(d)} min` : `od ${time(t / 1000)}`; };
+    const seen = spot?.state ? spot.state.toLowerCase() : '';
+    r.text.textContent = settled ? `Kamera: ${seen}. Sterownik: ${said.toLowerCase()}`
+      : item.entity && dead ? `${st ? 'Sterownik nie odpowiada' : `Nie ma encji ${item.entity}`}${sees === null ? '' : `. Kamera: ${seen}`}`
+      : st ? `${said} ${moving ? '' : since(spot && !apart && sees !== null ? spot.since * 1000 : new Date(st.last_changed).getTime())}`.trim()
+      : sees !== null ? `${spot.state} ${since(spot.since * 1000)}` : hub.ok === false ? 'Brak połączenia z rejestratorem' : item.spot && !spot && hub.ok ? 'Nie ma takiego miejsca w rejestratorze' : 'Kamera nie jest pewna';
+    const check = !spot ? '' : sees === null ? 'Kamera nie jest teraz pewna' : settled ? 'Kamera widzi co innego niż sterownik' : apart ? 'Kamera sprawdza' : told === null ? 'Tak widzi kamera' : 'Kamera to potwierdza';
+    r.main.setAttribute('aria-label', `${r.name.textContent}: ${r.text.textContent}${check && `. ${check}`}`); r.eye.title = check;
+    this.buttons(r, st, dead, open, moving, settled);
+  }
+  kind(item, st, spot) {
+    if (item.entity?.startsWith('lock.')) return 'lock';
+    if (GATE[spot?.kind]) return spot.kind;
+    return {gate: 'gate', garage: 'garage', door: 'door'}[st?.attributes.device_class] ?? 'gate';
+  }
+  /** Tylko to, co ma teraz sens. Przy rozbieżności nie wiadomo, komu wierzyć, więc są oba przyciski. */
+  buttons(r, st, dead, open, moving, settled) {
+    const kinds = {cover: {open: 'open_cover', close: 'close_cover', stop: 'stop_cover'}, lock: {open: 'unlock', close: 'lock'}}, domain = r.item.entity?.split('.')[0], calls = kinds[domain];
+    const can = domain === 'cover' ? st?.attributes.supported_features ?? 0 : 3, want = [];
+    if (calls && !dead && this.config.buttons !== false && r.item.buttons !== false) {
+      if (moving && can & 8) want.push('stop'); else if (moving) want.push('wait');
+      else { if ((settled || !open) && can & 1) want.push('open'); if ((settled || open) && can & 2) want.push('close'); }
+    }
+    if (!want.includes(r.armed)) r.armed = '';
+    const key = want.join() + r.armed; if (key === r.shown) return;
+    const TEXT = {open: domain === 'lock' ? 'Otwórz furtkę' : 'Otwórz', close: domain === 'lock' ? 'Zarygluj' : 'Zamknij', stop: 'Zatrzymaj', wait: 'W ruchu'}, ICONS = {open: domain === 'lock' ? 'lock-open-variant-outline' : 'arrow-up', close: domain === 'lock' ? 'lock-outline' : 'arrow-down', stop: 'stop', wait: 'dots-horizontal'};
+    const focus = this.shadowRoot.activeElement?.dataset.act, mine = r.acts.contains(this.shadowRoot.activeElement); r.shown = key;
+    r.acts.replaceChildren(...want.map(w => { const b = btn(ICONS[w], `${TEXT[w]}: ${r.name.textContent}`, () => this.press(r, w, domain, calls)); b.dataset.act = w; b.disabled = w === 'wait'; if (r.armed === w) { b.className = 'sure'; b.textContent = `${TEXT[w].split(' ')[0]}?`; b.setAttribute('aria-label', `Potwierdź: ${TEXT[w]}, ${r.name.textContent}`); } return b; }));
+    if (mine) r.acts.querySelector(`[data-act="${focus}"]`)?.focus();
+  }
+  /** Brama rusza dopiero po drugim naciśnięciu, żeby nie otworzyło jej przypadkowe dotknięcie tabletu. Zatrzymanie działa od razu. */
+  async press(r, what, domain, calls) {
+    clearTimeout(r.wait);
+    if (what !== 'stop' && this.config.confirm !== false && r.item.confirm !== false && r.armed !== what) { r.armed = what; this.paint(); r.wait = setTimeout(() => { r.armed = ''; this.paint(); }, 4000); return; }
+    r.armed = ''; this.paint();
+    try { await hass.callService(domain, calls[what], {entity_id: r.item.entity}); } catch (e) { say(`${r.name.textContent}: nie udało się. ${e?.message ?? ''}`); }
+  }
+  getCardSize() { return 1 + this.items.length; }
+  getGridOptions() { return {columns: 12, min_columns: 6}; }
+  static getStubConfig(h) {
+    if (h) hass ??= h; hub.load().catch(() => {});
+    const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ł', 'l'), left = spotsNow().filter(s => s.kind === 'gate' || s.kind === 'garage'), side = t => /lew|\b1\b/.test(t) ? 1 : /praw|\b2\b/.test(t) ? 2 : 0;
+    const all = Object.values(h?.states ?? {}).filter(s => s.entity_id.startsWith('cover.') && ['gate', 'garage', 'door', undefined].includes(s.attributes.device_class) || s.entity_id.startsWith('lock.'));
+    const items = all.slice(0, 12).map(s => {
+      const text = plain(`${s.attributes.friendly_name ?? ''} ${s.entity_id}`), kind = /garaz|garage/.test(text) ? 'garage' : 'gate';
+      const i = s.entity_id.startsWith('cover.') ? left.findIndex(p => p.kind === kind && (kind === 'gate' || side(plain(p.name)) === side(text))) : -1;
+      return {entity: s.entity_id, ...(i >= 0 && {spot: left.splice(i, 1)[0].id}), kind};
+    });
+    // Nazwa bez strony, np. „Garaż”: zostaje jedyne miejsce, którego nikt nie wziął.
+    for (const i of items) { const free = left.filter(p => p.kind === i.kind); if (!i.spot && i.entity.startsWith('cover.') && free.length === 1 && items.filter(x => !x.spot && x.kind === i.kind && x.entity.startsWith('cover.')).length === 1) i.spot = left.splice(left.indexOf(free[0]), 1)[0].id; }
+    return {items: items.map(({kind, ...i}) => i)};
+  }
+  static getConfigElement() { return document.createElement('kamery-nvr-bramy-edytor'); }
+}
+
+/** Edytor karty bram: lista pozycji, każda z encją i miejscem z kamery. */
+class GatesEditor extends HTMLElement {
+  setConfig(c) { this.config = c; this.draw(); }
+  set hass(h) { hass = h; if (this.forms) for (const f of this.forms) f.hass = h; else this.draw(); }
+  connectedCallback() { this.leave = hub.join(() => this.draw()); }
+  disconnectedCallback() { this.leave?.(); }
+  send(config) { this.config = config; this.dispatchEvent(new CustomEvent('config-changed', {detail: {config}, bubbles: true, composed: true})); }
+  form(schema, data, fn) {
+    const f = document.createElement('ha-form'); f.hass = hass; f.schema = schema; f.data = data; f.computeLabel = s => ({title: 'Tytuł', columns: 'Liczba kolumn (puste: sama się dobierze)', confirm: 'Potwierdzaj drugim naciśnięciem', buttons: 'Przyciski sterowania', entity: 'Brama lub zamek', spot: 'Co widzi kamera', name: 'Nazwa'})[s.name];
+    f.addEventListener('value-changed', e => { e.stopPropagation(); fn(Object.fromEntries(Object.entries(e.detail.value).filter(([, v]) => v !== '' && v !== undefined && v !== null))); }); return f;
+  }
+  draw() {
+    if (!hass || !this.config) return;
+    const items = this.config.items ?? [], spots = spotsNow(), key = `${items.length}|${spots.map(s => s.id + s.name)}`;
+    if (key === this.key) { this.forms[0].data = this.top; items.forEach((x, i) => { this.forms[i + 1].data = x; }); return; }
+    this.key = key; const set = list => this.send({...this.config, items: list});
+    const row = [{name: 'entity', selector: {entity: {filter: [{domain: 'cover'}, {domain: 'lock'}]}}}, {name: 'spot', selector: {select: {mode: 'dropdown', options: spots.map(s => ({value: s.id, label: s.name}))}}}, {name: 'name', selector: {text: {}}}];
+    const top = this.form([{name: 'title', selector: {text: {}}}, {name: 'columns', selector: {number: {min: 1, max: 6, mode: 'box'}}}, {name: 'buttons', selector: {boolean: {}}}, {name: 'confirm', selector: {boolean: {}}}], this.top, v => { const {type, items: list, visibility, grid_options} = this.config; this.send({type, ...v, items: list, ...(visibility && {visibility}), ...(grid_options && {grid_options})}); });
+    const forms = items.map((x, i) => this.form(row, x, v => set((this.config.items ?? []).map((o, j) => j === i ? {...(o.icon && {icon: o.icon}), ...v} : o))));
+    this.forms = [top, ...forms];
+    const head = 'display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;font-weight:500', plain = 'font:inherit;color:var(--primary-color);background:none;border:0;padding:10px;cursor:pointer';
+    const button = (textContent, onclick) => { const b = el('button', {type: 'button', textContent, onclick}); b.style.cssText = plain; return b; };
+    this.replaceChildren(top, ...forms.flatMap((f, i) => { const h = el('div', {}, `Pozycja ${i + 1}`, button('Usuń', () => set(this.config.items.filter((_, j) => j !== i)))); h.style.cssText = head; return [h, f]; }), button('Dodaj bramę lub furtkę', () => set([...(this.config.items ?? []), {entity: ''}])));
+  }
+  get top() { return {buttons: true, confirm: true, ...this.config}; }
+}
+
 // --- Gotowy pulpit: zdarzenia, trzy główne kamery i wszystkie kamery ---
 class Board extends HTMLElement {
   static async generate(config, h) {
@@ -280,8 +428,9 @@ class Board extends HTMLElement {
 }
 
 const define = (name, cls) => { if (!customElements.get(name)) customElements.define(name, cls); };
-define('kamery-nvr-card', WallCard); define('kamery-nvr-zdarzenia', EventsCard); define('kamery-nvr-kamera', CameraCard); define('ll-strategy-dashboard-kamery-nvr', Board);
+define('kamery-nvr-card', WallCard); define('kamery-nvr-zdarzenia', EventsCard); define('kamery-nvr-kamera', CameraCard); define('kamery-nvr-bramy', GatesCard); define('kamery-nvr-bramy-edytor', GatesEditor); define('ll-strategy-dashboard-kamery-nvr', Board);
 (window.customCards ??= []).push(
+  {type: 'kamery-nvr-bramy', name: 'Kamery NVR: bramy i furtki', description: 'Stan bram ze znaczkiem kamery, która go potwierdza, i przyciski', preview: false},
   {type: 'kamery-nvr-zdarzenia', name: 'Kamery NVR: zdarzenia', description: 'Pasek ostatnich zdarzeń, kliknięcie odtwarza nagranie', preview: false},
   {type: 'kamery-nvr-kamera', name: 'Kamery NVR: jedna kamera', description: 'Obraz na żywo z cofaniem, dźwiękiem i zdjęciem', preview: false},
   {type: 'kamery-nvr-card', name: 'Kamery NVR: wszystkie kamery', description: 'Ściana kamer, ruch zaznaczony ramką', preview: false});
