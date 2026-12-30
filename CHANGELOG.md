@@ -1,5 +1,9 @@
 # Historia zmian / Changelog
 
+## 1.10.2
+- Jedna pozycja w bocznym menu: „Kamery” chowają się, gdy jest tam aplikacja Kamery NVR. / One sidebar entry: "Kamery" hides when the Kamery NVR app is already there.
+- Karty dopisują się do zasobów pulpitu, więc działają też przy zapamiętanej starej stronie. / Cards are added to dashboard resources, so they also load when the browser keeps an old page.
+
 ## 1.10.1
 - Duży podgląd mniej obciąża telefon i tablet: mały obraz pod spodem odpoczywa, gdy pełny już działa. / The large view is lighter on phones and tablets: the small stream rests while the full one plays.
 

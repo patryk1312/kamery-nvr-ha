@@ -1,5 +1,8 @@
 # Historia zmian / Changelog
 
+## 1.1.2
+- Integracja 1.10.2: jedna pozycja w menu i pewniejsze wczytywanie kart. / Integration 1.10.2: one menu entry and more reliable card loading.
+
 ## 1.1.1
 - Integracja 1.10.1: płynniejszy duży podgląd na telefonie i tablecie. / Integration 1.10.1: smoother large view on phones and tablets.
 

@@ -2,6 +2,7 @@
   "domain": "kamery_nvr",
   "name": "Kamery NVR",
   "after_dependencies": [
+    "lovelace",
     "media_source"
   ],
   "codeowners": [
@@ -18,5 +19,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/patryk1312/kamery-nvr-ha/issues",
   "single_config_entry": true,
-  "version": "1.10.1"
+  "version": "1.10.2"
 }

@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import logging
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from aiohttp import web
 from homeassistant.components import panel_custom
 from homeassistant.components.frontend import add_extra_js_url, async_remove_panel
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.const import EVENT_PANELS_UPDATED
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -26,6 +28,25 @@ CALM, HURRY = timedelta(seconds=60), timedelta(seconds=5)  # odpytywanie, gdy po
 def fingerprint(www):
     """Adres plików zależy od ich treści: przeglądarka trzyma je w pamięci, a po aktualizacji bierze nowe."""
     return hashlib.sha256(b"".join(f.read_bytes() for f in sorted(www.glob("*.js")))).hexdigest()[:12]
+
+
+async def resource(hass, url=None):
+    """Dopisuje karty do zasobów pulpitów. Przeglądarka pobiera ich listę na bieżąco, a sama strona Home Assistant bywa zapamiętana sprzed instalacji.
+    Bez url: usuwa wpis."""
+    try:
+        box = hass.data["lovelace"].resources
+        if not hasattr(box, "async_create_item"):  # zasoby w pliku YAML: zostaje wczytywanie razem ze stroną
+            return
+        await box.async_get_info()  # wczytuje listę z dysku
+        mine = [x for x in box.async_items() if re.fullmatch(r"/kamery_nvr/\w+/card\.js", x["url"])]
+        for x in mine[1:] if url else mine:
+            await box.async_delete_item(x["id"])
+        if url and not mine:
+            await box.async_create_item({"res_type": "module", "url": url})
+        elif url and mine[0]["url"] != url:
+            await box.async_update_item(mine[0]["id"], {"url": url})
+    except Exception as e:  # noqa: BLE001 - karty wczytają się też inną drogą, więc to nie może zatrzymać integracji
+        log.warning("Nie udało się dopisać kart do zasobów pulpitu: %s", e)
 
 
 async def async_setup_entry(hass, entry):
@@ -63,9 +84,22 @@ async def async_setup_entry(hass, entry):
     # Osobne połączenie bez pamięci ciasteczek: sesje różnych osób nie mogą się wymieszać.
     # Home Assistant zamyka je przy każdym ponownym wczytaniu integracji, więc zawsze trzeba nowego.
     hass.data[DOMAIN]["web"] = async_create_clientsession(hass, verify_ssl=False, cookie_jar=aiohttp.DummyCookieJar())
-    async_remove_panel(hass, PANEL, warn_if_unknown=False)
-    await panel_custom.async_register_panel(hass, webcomponent_name="kamery-nvr-panel", frontend_url_path=PANEL, sidebar_title="Kamery",
-                                            sidebar_icon="mdi:cctv", module_url=f"{hass.data[DOMAIN]['base']}/panel.js", embed_iframe=False, require_admin=False)
+    await resource(hass, f"{hass.data[DOMAIN]['base']}/card.js")
+    shown = None
+
+    async def menu(_=None):
+        """„Kamery” w bocznym menu, chyba że jest tam już aplikacja z tym samym panelem. Adres działa zawsze, bo prowadzą do niego karty."""
+        nonlocal shown
+        wanted = not any(path.endswith("_kamery_nvr") for path in hass.data.get("frontend_panels", {}))
+        if wanted == shown:
+            return
+        shown = wanted
+        async_remove_panel(hass, PANEL, warn_if_unknown=False)
+        await panel_custom.async_register_panel(hass, webcomponent_name="kamery-nvr-panel", frontend_url_path=PANEL, sidebar_title="Kamery" if wanted else None,
+                                                sidebar_icon="mdi:cctv" if wanted else None, module_url=f"{hass.data[DOMAIN]['base']}/panel.js", embed_iframe=False, require_admin=False)
+
+    await menu()
+    entry.async_on_unload(hass.bus.async_listen(EVENT_PANELS_UPDATED, menu))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     async def listen():
@@ -88,6 +122,10 @@ async def async_unload_entry(hass, entry):
         hass.data[DOMAIN].pop("nvr", None)
         async_remove_panel(hass, PANEL, warn_if_unknown=False)
     return ok
+
+
+async def async_remove_entry(hass, entry):
+    await resource(hass)
 
 
 class Proxy(HomeAssistantView):
