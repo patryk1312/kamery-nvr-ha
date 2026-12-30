@@ -1,5 +1,8 @@
 # Historia zmian / Changelog
 
+## 1.2.1
+- Integracja 1.11.1: kamera na Nest Hubie pojawia się dużo szybciej, bo obraz idzie prosto z rejestratora. Wymaga rejestratora z tej samej aktualizacji. / Integration 1.11.1: cameras appear much faster on a Nest Hub, as the picture comes straight from the recorder. Needs the matching recorder update.
+
 ## 1.2.0
 - Integracja 1.11.0: kamera na Nest Hubie i telewizorze, obraz na żywo w encjach kamer, restart po aktualizacji jednym przyciskiem w Naprawach. Wymaga rejestratora z tej samej aktualizacji. / Integration 1.11.0: cameras on a Nest Hub or TV, live streams in camera entities, one-click restart in Repairs after an update. Needs the matching recorder update.
 - Integracja nie dodaje drugiej pozycji „Kamery” do menu w Home Assistant OS. / The integration no longer adds a second "Kamery" sidebar entry on Home Assistant OS.

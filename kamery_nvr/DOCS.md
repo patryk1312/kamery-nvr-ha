@@ -36,7 +36,7 @@ data:
   seconds: 60
 ```
 
-Obraz jest opóźniony o kilka lub kilkanaście sekund.
+Obraz idzie prosto z rejestratora, więc ekran musi być w tej samej sieci, a adres rejestratora zaczynać się od `http://`. Inaczej obraz idzie przez Home Assistant i rusza wolniej.
 
 ## Wyłączenie integracji
 

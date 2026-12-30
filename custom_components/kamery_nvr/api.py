@@ -35,11 +35,20 @@ class Nvr:
         async with self.get(f"snapshot/{cam}.jpg", timeout=aiohttp.ClientTimeout(total=10)) as r:
             return await r.read() if r.status == 200 else None
 
-    def stream(self, cam):
-        """Adres obrazu na żywo ważny dobę. Podpis zamiast klucza, bo adres trafia do dziennika Home Assistant."""
+    def _sign(self, cam):
         until = int(time.time()) + 86400
         key = hashlib.sha256(self.headers["Authorization"].removeprefix("Bearer ").encode()).hexdigest()
-        return f"{self.url}/api/stream/{cam}.ts?until={until}&sign={hmac.new(key.encode(), f'stream:{cam}:{until}'.encode(), hashlib.sha256).hexdigest()}"
+        return until, hmac.new(key.encode(), f"stream:{cam}:{until}".encode(), hashlib.sha256).hexdigest()
+
+    def stream(self, cam):
+        """Adres obrazu na żywo ważny dobę. Podpis zamiast klucza, bo adres trafia do dziennika Home Assistant."""
+        until, sign = self._sign(cam)
+        return f"{self.url}/api/stream/{cam}.ts?until={until}&sign={sign}"
+
+    def screen(self, cam):
+        """Adres dla Nest Huba prosto z rejestratora, bez pośrednictwa Home Assistant. Certyfikatu z sieci lokalnej ekran by nie przyjął."""
+        until, sign = self._sign(cam)
+        return f"{self.url}/api/stream/{cam}/{until}/{sign}/live.m3u8" if self.url.startswith("http://") else None
 
     async def last_picture(self, cam):
         slow = aiohttp.ClientTimeout(total=10)

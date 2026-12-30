@@ -1,5 +1,8 @@
 # Historia zmian / Changelog
 
+## 1.11.1
+- Kamera na Nest Hubie pojawia się dużo szybciej, bo obraz idzie prosto z rejestratora. Wymaga rejestratora z tej samej aktualizacji. / Cameras appear much faster on a Nest Hub, as the picture comes straight from the recorder. Needs the matching recorder update.
+
 ## 1.11.0
 - Akcja „Pokaż kamerę na ekranie” dla Nest Huba, telewizora i innych odtwarzaczy. Obraz sam znika po wybranym czasie i nie przerywa muzyki. / "Show camera on a screen" action for a Nest Hub, TV or another player. The picture closes by itself and does not interrupt music.
 - Encje kamer mają obraz na żywo, a nie tylko zdjęcia. / Camera entities provide a live stream, not only stills.
