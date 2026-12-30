@@ -23,6 +23,7 @@ Integracja łączy Home Assistant z rejestratorem Kamery NVR w sieci lokalnej. O
 | Podgląd na żywo | wszystkie kamery jednym połączeniem, z cofaniem, pauzą, zdjęciem i pełnym ekranem |
 | Zdarzenia | ludzie, pojazdy i zwierzęta, ze zdjęciem lub krótkim filmem |
 | Czujniki | ruch, osoba, pojazd, zwierzę, ostatnie auto, przekroczenie linii |
+| Ekran | kamera na Nest Hubie lub telewizorze: akcja `kamery_nvr.show` |
 | Media | zdarzenia do przeglądania w „Mediach” Home Assistant |
 | Panel | cały panel rejestratora w bocznym menu |
 
@@ -79,6 +80,7 @@ The integration connects Home Assistant to a Kamery NVR recorder on the local ne
 | Live view | all cameras over one connection, with rewind, pause, snapshot and full screen |
 | Events | people, vehicles and animals, with a photo or a short clip |
 | Sensors | motion, person, vehicle, animal, last car, line crossing |
+| Screen | a camera on a Nest Hub or TV: the `kamery_nvr.show` action |
 | Media | events available in the Home Assistant media browser |
 | Panel | the full recorder panel in the sidebar |
 

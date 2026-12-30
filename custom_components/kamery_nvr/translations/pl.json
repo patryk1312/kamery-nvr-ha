@@ -53,5 +53,42 @@
         "name": "Ostatnie zdarzenie"
       }
     }
+  },
+  "issues": {
+    "restart": {
+      "title": "Kamery NVR {version}: uruchom Home Assistant ponownie",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dokończ aktualizację Kamer NVR",
+            "description": "Nowa wersja jest już wgrana. Uruchomić Home Assistant ponownie teraz? Potrwa to około minuty."
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "show": {
+      "name": "Pokaż kamerę na ekranie",
+      "description": "Wyświetla obraz na żywo na Nest Hubie, telewizorze lub innym odtwarzaczu.",
+      "fields": {
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera z rejestratora."
+        },
+        "screen": {
+          "name": "Ekran",
+          "description": "Na przykład Nest Hub."
+        },
+        "seconds": {
+          "name": "Czas",
+          "description": "Po tylu sekundach obraz znika. 0: zostaje."
+        },
+        "interrupt": {
+          "name": "Przerwij odtwarzanie",
+          "description": "Pokaż także wtedy, gdy ekran gra muzykę albo film."
+        }
+      }
+    }
   }
 }

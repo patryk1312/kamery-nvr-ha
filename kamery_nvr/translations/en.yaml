@@ -8,3 +8,6 @@ configuration:
   integracja:
     name: Integration with sensors and cards
     description: Installs the sensors, cameras and dashboard cards into Home Assistant and updates them with the app. Restart Home Assistant afterwards.
+  restart_w_nocy:
+    name: Restart Home Assistant at night
+    description: Only after a Kamery NVR update, at 3 am. Automations stop for about a minute. Without this option you confirm the restart in Repairs.

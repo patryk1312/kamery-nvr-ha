@@ -4,6 +4,7 @@ import hashlib
 import logging
 import re
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 import aiohttp
@@ -14,11 +15,15 @@ from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.const import EVENT_PANELS_UPDATED
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ALLOWED, Nvr, Refused
 from .app import App, Enter, Rights, Sound
 from .const import DOMAIN, PLATFORMS
+from .repairs import check
+from .screen import async_setup as setup_screen
 
 log = logging.getLogger(__name__)
 PANEL = "kamery-nvr"
@@ -80,6 +85,7 @@ async def async_setup_entry(hass, entry):
         hass.http.register_view(Enter(hass.data[DOMAIN]))
         hass.http.register_view(App(hass.data[DOMAIN]))
         add_extra_js_url(hass, f"{base}/card.js")
+        setup_screen(hass)
     hass.data[DOMAIN]["nvr"] = nvr
     # Osobne połączenie bez pamięci ciasteczek: sesje różnych osób nie mogą się wymieszać.
     # Home Assistant zamyka je przy każdym ponownym wczytaniu integracji, więc zawsze trzeba nowego.
@@ -88,9 +94,9 @@ async def async_setup_entry(hass, entry):
     shown = None
 
     async def menu(_=None):
-        """„Kamery” w bocznym menu, chyba że jest tam już aplikacja z tym samym panelem. Adres działa zawsze, bo prowadzą do niego karty."""
+        """„Kamery” w bocznym menu tylko tam, gdzie nie ma aplikacji (instalacja bez Supervisora). Adres działa zawsze, bo prowadzą do niego karty."""
         nonlocal shown
-        wanted = not any(path.endswith("_kamery_nvr") for path in hass.data.get("frontend_panels", {}))
+        wanted = not is_hassio(hass) and not any(path.endswith("_kamery_nvr") for path in hass.data.get("frontend_panels", {}))
         if wanted == shown:
             return
         shown = wanted
@@ -99,6 +105,8 @@ async def async_setup_entry(hass, entry):
                                                 sidebar_icon="mdi:cctv" if wanted else None, module_url=f"{hass.data[DOMAIN]['base']}/panel.js", embed_iframe=False, require_admin=False)
 
     await menu()
+    await check(hass)
+    entry.async_on_unload(async_track_time_interval(hass, partial(check, hass), timedelta(minutes=1)))
     entry.async_on_unload(hass.bus.async_listen(EVENT_PANELS_UPDATED, menu))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

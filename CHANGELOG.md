@@ -1,5 +1,11 @@
 # Historia zmian / Changelog
 
+## 1.11.0
+- Akcja „Pokaż kamerę na ekranie” dla Nest Huba, telewizora i innych odtwarzaczy. Obraz sam znika po wybranym czasie i nie przerywa muzyki. / "Show camera on a screen" action for a Nest Hub, TV or another player. The picture closes by itself and does not interrupt music.
+- Encje kamer mają obraz na żywo, a nie tylko zdjęcia. / Camera entities provide a live stream, not only stills.
+- Po wgraniu nowszej wersji w Naprawach pojawia się przycisk ponownego uruchomienia. / After an update, Repairs offers a restart button.
+- Integracja nie dodaje drugiej pozycji „Kamery” do menu w Home Assistant OS. / The integration no longer adds a second "Kamery" sidebar entry on Home Assistant OS.
+
 ## 1.10.2
 - Jedna pozycja w bocznym menu: „Kamery” chowają się, gdy jest tam aplikacja Kamery NVR. / One sidebar entry: "Kamery" hides when the Kamery NVR app is already there.
 - Karty dopisują się do zasobów pulpitu, więc działają też przy zapamiętanej starej stronie. / Cards are added to dashboard resources, so they also load when the browser keeps an old page.

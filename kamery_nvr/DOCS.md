@@ -14,10 +14,33 @@ Panel widzą tylko administratorzy Home Assistant. Z pełnym kluczem wchodzą be
 
 Aplikacja wgrywa też integrację do `custom_components/kamery_nvr` i aktualizuje ją razem z sobą. Innych plików Home Assistant nie zmienia.
 
-1. Po instalacji albo aktualizacji aplikacji uruchom Home Assistant ponownie.
+1. Po instalacji uruchom Home Assistant ponownie.
 2. Otwórz Ustawienia → Urządzenia i usługi. W „Wykryte” przy **Kamery NVR** naciśnij **Utwórz**. Bez klucza w konfiguracji aplikacji trzeba go tu wkleić.
 
-Wyłączysz to w **Konfiguracji** opcją „Integracja z czujnikami i kartami”.
+## Aktualizacje
+
+1. Naciśnij **Aktualizuj** na stronie aplikacji albo włącz tam **Automatyczna aktualizacja**.
+2. W ciągu minuty w Ustawieniach pojawi się naprawa „uruchom Home Assistant ponownie”. Otwórz ją i zatwierdź.
+
+Bez klikania: włącz **Automatyczna aktualizacja**, a w **Konfiguracji** „Sam uruchamiaj Home Assistant ponownie w nocy”. Aplikacja i integracja aktualizują się wtedy razem.
+
+## Kamera na Nest Hubie lub telewizorze
+
+Ekran musi być dodany w Home Assistant (integracja Google Cast). Akcja `kamery_nvr.show` pokazuje na nim wybraną kamerę:
+
+```yaml
+action: kamery_nvr.show
+data:
+  camera: camera.NAZWA_KAMERY
+  screen: media_player.NAZWA_EKRANU
+  seconds: 60
+```
+
+Obraz jest opóźniony o kilka lub kilkanaście sekund.
+
+## Wyłączenie integracji
+
+Wyłączysz ją w **Konfiguracji** opcją „Integracja z czujnikami i kartami”.
 
 ## Gdy coś nie działa
 

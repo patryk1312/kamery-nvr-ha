@@ -8,3 +8,6 @@ configuration:
   integracja:
     name: Integracja z czujnikami i kartami
     description: Wgrywa do Home Assistant czujniki, kamery i karty na pulpit i aktualizuje je razem z aplikacją. Po wgraniu uruchom Home Assistant ponownie.
+  restart_w_nocy:
+    name: Sam uruchamiaj Home Assistant ponownie w nocy
+    description: Tylko po aktualizacji Kamer NVR, o 3:00. Przez około minutę nie działają wtedy automatyzacje. Bez tej opcji zatwierdzasz restart w Naprawach.

@@ -1,5 +1,10 @@
 # Historia zmian / Changelog
 
+## 1.2.0
+- Integracja 1.11.0: kamera na Nest Hubie i telewizorze, obraz na żywo w encjach kamer, restart po aktualizacji jednym przyciskiem w Naprawach. Wymaga rejestratora z tej samej aktualizacji. / Integration 1.11.0: cameras on a Nest Hub or TV, live streams in camera entities, one-click restart in Repairs after an update. Needs the matching recorder update.
+- Integracja nie dodaje drugiej pozycji „Kamery” do menu w Home Assistant OS. / The integration no longer adds a second "Kamery" sidebar entry on Home Assistant OS.
+- Opcja nocnego restartu po aktualizacji, domyślnie wyłączona. / Optional night restart after an update, off by default.
+
 ## 1.1.2
 - Integracja 1.10.2: jedna pozycja w menu i pewniejsze wczytywanie kart. / Integration 1.10.2: one menu entry and more reliable card loading.
 

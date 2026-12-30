@@ -228,6 +228,18 @@ def install(source=Path("/integracja"), home=Path("/homeassistant")):
     return True
 
 
+def night(wanted, home=Path("/homeassistant")):
+    """Znak dla integracji, że po aktualizacji może sama uruchomić Home Assistant ponownie w nocy."""
+    mark = home / "custom_components" / "kamery_nvr" / ".restart_w_nocy"
+    try:
+        if wanted and mark.parent.is_dir():
+            mark.touch()
+        else:
+            mark.unlink(missing_ok=True)
+    except OSError as e:
+        log.warning("Nie udało się zapisać zgody na nocny restart: %s", e)
+
+
 async def announce(url, key, restart):
     """Podaje Home Assistant adres rejestratora, a po wgraniu integracji prosi o ponowne uruchomienie."""
     token = os.environ.get("SUPERVISOR_TOKEN")
@@ -237,7 +249,7 @@ async def announce(url, key, restart):
         jobs = [("discovery", {"service": "kamery_nvr", "config": {"url": url, **({"token": key} if key else {})}})] if url else []
         if restart:
             jobs.append(("core/api/services/persistent_notification/create", {"notification_id": "kamery_nvr", "title": "Kamery NVR", "message":
-                         "Integracja z czujnikami i kartami jest wgrana. Uruchom Home Assistant ponownie, potem otwórz Ustawienia → Urządzenia i usługi i w „Wykryte” przy „Kamery NVR” naciśnij Utwórz."}))
+                         "Integracja z czujnikami i kartami jest wgrana. Uruchom Home Assistant ponownie: [Naprawy](/config/repairs) albo Ustawienia → System, przycisk zasilania. Po pierwszej instalacji otwórz potem [Urządzenia i usługi](/config/integrations) i w „Wykryte” przy „Kamery NVR” naciśnij Utwórz."}))
         for path, body in jobs:
             try:
                 async with s.post(f"{os.environ.get('SUPERVISOR_URL', 'http://supervisor')}/{path}", json=body) as r:
@@ -252,6 +264,7 @@ def main():
         options = json.load(f)
     wanted = options.get("integracja", True)
     restart = wanted and install()
+    night(wanted and options.get("restart_w_nocy", False))
     if os.getuid() == 0:  # ustawienia czyta administrator, dalej wystarczy zwykły użytkownik
         os.setgroups([])
         os.setgid(65534)

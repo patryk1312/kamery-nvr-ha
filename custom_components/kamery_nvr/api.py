@@ -1,5 +1,8 @@
 """Połączenie z rejestratorem kluczem dostępu, który pozwala tylko oglądać."""
+import hashlib
+import hmac
 import re
+import time
 
 import aiohttp
 
@@ -31,6 +34,12 @@ class Nvr:
     async def picture(self, cam):
         async with self.get(f"snapshot/{cam}.jpg", timeout=aiohttp.ClientTimeout(total=10)) as r:
             return await r.read() if r.status == 200 else None
+
+    def stream(self, cam):
+        """Adres obrazu na żywo ważny dobę. Podpis zamiast klucza, bo adres trafia do dziennika Home Assistant."""
+        until = int(time.time()) + 86400
+        key = hashlib.sha256(self.headers["Authorization"].removeprefix("Bearer ").encode()).hexdigest()
+        return f"{self.url}/api/stream/{cam}.ts?until={until}&sign={hmac.new(key.encode(), f'stream:{cam}:{until}'.encode(), hashlib.sha256).hexdigest()}"
 
     async def last_picture(self, cam):
         slow = aiohttp.ClientTimeout(total=10)

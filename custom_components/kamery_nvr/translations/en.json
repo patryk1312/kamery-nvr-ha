@@ -53,5 +53,42 @@
         "name": "Last event"
       }
     }
+  },
+  "issues": {
+    "restart": {
+      "title": "Kamery NVR {version}: restart Home Assistant",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Finish updating Kamery NVR",
+            "description": "The new version is installed. Restart Home Assistant now? It takes about a minute."
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "show": {
+      "name": "Show camera on a screen",
+      "description": "Shows the live picture on a Nest Hub, TV or another player.",
+      "fields": {
+        "camera": {
+          "name": "Camera",
+          "description": "A recorder camera."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "For example a Nest Hub."
+        },
+        "seconds": {
+          "name": "Time",
+          "description": "The picture closes after this many seconds. 0: it stays."
+        },
+        "interrupt": {
+          "name": "Interrupt playback",
+          "description": "Show it even when the screen is playing music or a film."
+        }
+      }
+    }
   }
 }
